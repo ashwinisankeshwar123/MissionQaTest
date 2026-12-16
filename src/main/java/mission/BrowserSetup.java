@@ -32,7 +32,10 @@ public class BrowserSetup extends BasePage {
         if (browser.equalsIgnoreCase("Chrome")) {
             //System.setProperty("webdriver.chrome.driver", CHROME_WIN);
             WebDriverManager.chromedriver().setup();
-            driver = new ChromeDriver();
+            ChromeOptions options = new ChromeOptions();
+            options.addArguments("--remote-allow-origins=*");
+            driver = new ChromeDriver(options);
+            driver.manage().window().maximize();
         } else if (browser.equalsIgnoreCase("edge")) {
             //System.setProperty("webdriver.edge.driver", EDGE);
             WebDriverManager.edgedriver().setup();

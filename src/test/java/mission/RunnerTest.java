@@ -9,9 +9,9 @@ import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 @CucumberOptions(
-        features = ".",
-        glue = {"AutomationTest.mission"},
-        tags = {},
+        features = {"src/test/java/API-Test.feature"},     //UI-Test.feature for UI, API-Test.feature for API
+        glue = {"mission"},
+        tags = {"@api"},     // @UI for UI, @api for API
         format = {
                 "pretty",
                 "html:test-output/cucumber-reports/cucumber-pretty",
