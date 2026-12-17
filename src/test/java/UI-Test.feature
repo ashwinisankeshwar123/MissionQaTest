@@ -4,9 +4,7 @@ Feature: Checkout items in the basket
 @UI
   Scenario: Check item total cost and tax
     Given I am on the home page
-    And I login in with the following details
-      | userName      | Password     |
-      | standard_user | secret_sauce |
+    And I login in with username and password
 
     And I add the following items to the basket
       | Sauce Labs Backpack      |
@@ -21,9 +19,9 @@ Feature: Checkout items in the basket
       | Sauce Labs Fleece Jacket |
     And I  should see 3 items added to the shopping cart
     And I click on the CHECKOUT button
-    And I type "FirstName" for First Name
-    And I type "LastName" for Last Name
-    And I type "EC1A 9JU" for ZIP/Postal Code
+    And I type First Name
+    And I type Last Name
+    And I type ZIP/Postal Code
 
     When I click on the CONTINUE button
     Then Item total will be equal to the total of items on the list

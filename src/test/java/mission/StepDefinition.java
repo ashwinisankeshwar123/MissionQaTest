@@ -19,11 +19,10 @@ public class StepDefinition extends BasicHttpMethods{
         HomePage.homePage();
     }
 
-    @And("I login in with the following details")
-    public void iLoginInWithTheFollowingDetails(DataTable dataTable) {
-        List<Map<String, String>> credentials = dataTable.asMaps(String.class, String.class);
-        String username = credentials.get(0).get("userName");
-        String password = credentials.get(0).get("Password");
+    @And("I login in with username and password")
+    public void iLoginInWithUsernameAndPassword() {
+        String username = LoadProp.getProperty("username");
+        String password = LoadProp.getProperty("password");
         iniClass.samplePage.login(username, password);
     }
 
@@ -46,7 +45,7 @@ public class StepDefinition extends BasicHttpMethods{
         iniClass.samplePage.clickShoppingCart();
     }
 
-    @And("I verify that the QTY count for each item should be (\\d+)")
+    @And("^I verify that the QTY count for each item should be (\\d+)$")
     public void iVerifyThatTheQTYCountForEachItemShouldBe(int expectedQty) {
         iniClass.samplePage.verifyAllCartQuantitiesEqualTo(expectedQty);
     }
@@ -64,19 +63,19 @@ public class StepDefinition extends BasicHttpMethods{
         iniClass.samplePage.clickCheckout();
     }
 
-    @And("I type \"([^\"]*)\" for First Name")
-    public void iTypeForFirstName(String firstName) {
-        iniClass.samplePage.enterFirstName(firstName);
+    @And("I type First Name")
+    public void iTypeFirstName() {
+        iniClass.samplePage.enterFirstName(LoadProp.getProperty("FirstName"));
     }
 
-    @And("I type \"([^\"]*)\" for Last Name")
-    public void iTypeForLastName(String lastName) {
-        iniClass.samplePage.enterLastName(lastName);
+    @And("I type Last Name")
+    public void iTypeLastName() {
+        iniClass.samplePage.enterLastName(LoadProp.getProperty("LastName"));
     }
 
-    @And("I type \"([^\"]*)\" for ZIP\\/Postal Code")
-    public void iTypeForZIPPostalCode(String zipCode) {
-        iniClass.samplePage.enterPostalCode(zipCode);
+    @And("^I type ZIP\\/Postal Code$")
+    public void iTypeZIPPostalCode() {
+        iniClass.samplePage.enterPostalCode(LoadProp.getProperty("ZIPCode"));
     }
 
     @When("I click on the CONTINUE button")
@@ -91,7 +90,7 @@ public class StepDefinition extends BasicHttpMethods{
         Assert.assertEquals(actualItemTotal, expectedSum, 0.01, "Item total does not match sum of items!");
     }
 
-    @And("a Tax rate of (\\d+) % is applied to the total")
+    @And("^a Tax rate of (\\d+) % is applied to the total$")
     public void aTaxRateOfIsAppliedToTheTotal(int taxRatePercent) {
         double itemTotal = iniClass.samplePage.getDisplayedItemTotal();
         double expectedTax = Math.round((itemTotal * (taxRatePercent / 100.0)) * 100.0) / 100.0;
@@ -105,6 +104,7 @@ public class StepDefinition extends BasicHttpMethods{
     private Response response;
     private int totalUsersFromApi;
     private int totalPages;
+    private int pageNumber;
     private final List<Integer> allUserIds = new ArrayList<>();
 
 
@@ -118,20 +118,26 @@ public class StepDefinition extends BasicHttpMethods{
         queryParams.put("page", 1);
 
         response = sendGetRequest("/users");
+
         Assert.assertEquals(response.getStatusCode(), 200, "Failed to fetch page 1 users!");
 
-        totalUsersFromApi = response.jsonPath().getInt("total");
-        totalPages = response.jsonPath().getInt("total_pages");
+        Assert.assertEquals(response.jsonPath().getInt("page"), 1, "Failed to fetch page 1 users!");
+
     }
 
     @When("I get the list of all users within every page")
     public void iGetTheListOfAllUsersWithinEveryPage() {
+
+        totalUsersFromApi = response.jsonPath().getInt("total");
+        totalPages = response.jsonPath().getInt("total_pages");
+
         allUserIds.clear();
         for (int page = 1; page <= totalPages; page++) {
             Map<String, Object> queryParams = new HashMap<>();
             queryParams.put("page", page);
 
             Response pageResponse = sendGetRequestWithQueryParams("/users", queryParams);
+
             Assert.assertEquals(pageResponse.getStatusCode(), 200, "Failed to fetch page " + page);
 
             List<Integer> idsOnPage = pageResponse.jsonPath().getList("data.id");
@@ -141,6 +147,7 @@ public class StepDefinition extends BasicHttpMethods{
 
     @Then("I should see total users count equals the number of user ids")
     public void iShouldSeeTotalUsersCountEqualsTheNumberOfUserIds() {
+
         Assert.assertEquals(allUserIds.size(), totalUsersFromApi,
                 "Total user IDs collected across pages does not match 'total' count!");
     }
@@ -155,6 +162,9 @@ public class StepDefinition extends BasicHttpMethods{
         pathParams.put("id", userId);
 
         response = sendGetRequestWithPathParams("/users/{id}", pathParams);
+
+        Assert.assertEquals(response.getStatusCode(), 200, "Failed to fetch user data!");
+
     }
 
     @Then("I should see the following user data")
@@ -172,7 +182,8 @@ public class StepDefinition extends BasicHttpMethods{
         Assert.assertEquals(actualEmail, expectedEmail, "Email mismatch!");
     }
 
-    @Given("I make a search for a non existing user (\\d+)")
+
+    @Given("^I make a search for a non existing user (\\d+)$")
     public void iMakeASearchForANonExisting(int userId) {
         Map<String, Object> pathParams = new HashMap<>();
 
@@ -180,11 +191,9 @@ public class StepDefinition extends BasicHttpMethods{
         pathParams.put("id", userId);
 
         response = sendGetRequestWithPathParams("/users/{id}", pathParams);
-    }
 
-    @Then("^I receive error code (\\d+) in response$")
-    public void iReceiveErrorCodeInResponse(int expectedStatusCode) {
-        Assert.assertEquals(response.getStatusCode(), expectedStatusCode, "Status code mismatch!");
+        Assert.assertEquals(response.getStatusCode(), 404, "User data exists!");
+
     }
 
     // ==================== SCENARIO 4: CREATE A USER ====================
@@ -196,12 +205,16 @@ public class StepDefinition extends BasicHttpMethods{
         requestBody.put("job", job);
 
         response = sendPostRequest("/users", requestBody);
+
+        Assert.assertEquals(response.getStatusCode(), 201, "Expected 201 Created!");
+
     }
 
     @Then("response should contain the following data")
     public void responseShouldContainTheFollowingData(DataTable dataTable) {
         Assert.assertEquals(response.getStatusCode(), 201, "Expected 201 Created!");
         List<String> expectedKeys = dataTable.asLists(String.class).get(0);
+
 
         for (String key : expectedKeys) {
             Assert.assertNotNull(response.jsonPath().get(key),
@@ -212,7 +225,7 @@ public class StepDefinition extends BasicHttpMethods{
 
     // ==================== SCENARIO 5 & 6: LOGIN ====================
 
-    @Given("I login unsuccessfully with the following data")
+    @Given("I login successfully with the following data")
     public void iLoginWithTheFollowingData(DataTable dataTable) {
         List<Map<String, String>> credentials = dataTable.asMaps(String.class, String.class);
         Map<String, String> loginPayload = new HashMap<>();
@@ -228,11 +241,35 @@ public class StepDefinition extends BasicHttpMethods{
         }
 
         response = sendPostRequest("/login", loginPayload);
+
+        Assert.assertEquals(response.getStatusCode(), 200, "Login status code mismatch!");
+
     }
 
     @Then("^I should get a response code of (\\d+)$")
     public void iShouldGetAResponseCodeOf(int expectedStatusCode) {
+
         Assert.assertEquals(response.getStatusCode(), expectedStatusCode, "Login status code mismatch!");
+    }
+
+    @Given("I login unsuccessfully with the following data")
+    public void iLoginUnsuccessfullyWithTheFollowingData(DataTable dataTable) {
+        List<Map<String, String>> credentials = dataTable.asMaps(String.class, String.class);
+        Map<String, String> loginPayload = new HashMap<>();
+
+        String email = credentials.get(0).get("Email");
+        String password = credentials.get(0).get("Password");
+
+        if (email != null && !email.trim().isEmpty()) {
+            loginPayload.put("email", email.trim());
+        }
+        if (password != null && !password.trim().isEmpty()) {
+            loginPayload.put("password", password.trim());
+        }
+
+        response = sendPostRequest("/login", loginPayload);
+
+        Assert.assertEquals(response.getStatusCode(), 400, "Login status code mismatch!");
     }
 
     @And("I should see the following response message:")
@@ -241,6 +278,7 @@ public class StepDefinition extends BasicHttpMethods{
         String expectedError = expectedRaw.split(":")[1].replace("\"", "").trim();
 
         String actualError = response.jsonPath().getString("error");
+
         Assert.assertEquals(actualError, expectedError, "Error message mismatch!");
     }
 
@@ -252,6 +290,7 @@ public class StepDefinition extends BasicHttpMethods{
         queryParams.put("delay", 3);
 
         response = sendGetRequestWithQueryParams("/users", queryParams);
+
         Assert.assertEquals(response.getStatusCode(), 200, "Delayed response failed!");
     }
 

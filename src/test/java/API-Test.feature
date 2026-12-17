@@ -19,7 +19,7 @@ Feature: API test
 @api
   Scenario: Should see SINGLE USER NOT FOUND error code
     Given I make a search for a non existing user 55
-    Then I receive error code 404 in response
+    Then I should get a response code of 404
 
 
 @api
@@ -36,7 +36,7 @@ Feature: API test
 
 @api
   Scenario: LOGIN - SUCCESSFUL by a user
-    Given I login unsuccessfully with the following data
+    Given I login successfully with the following data
       | Email              | Password   |
       | eve.holt@reqres.in | cityslicka |
     Then I should get a response code of 200

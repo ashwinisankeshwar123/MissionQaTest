@@ -18,8 +18,8 @@ public class SamplePage extends BasePage {
  */
 
 // --- Login Page Locators ---
-@FindBy(id = "user-name")
-private WebElement usernameInput;
+    @FindBy(id = "user-name")
+    private WebElement usernameInput;
 
     @FindBy(id = "password")
     private WebElement passwordInput;
@@ -27,7 +27,7 @@ private WebElement usernameInput;
     @FindBy(id = "login-button")
     private WebElement loginButton;
 
-    // --- Inventory / Products Page Locators ---
+    // --- Products Page Locators ---
     @FindBy(className = "shopping_cart_badge")
     private WebElement cartBadge;
 
